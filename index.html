@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shrinking Arena</title>
+    <style>
+        body {
+            text-align: center;
+            background: #111;
+            color: white;
+            font-family: Arial;
+        }
+        canvas {
+            background: #222;
+            display: block;
+            margin: auto;
+            border: 4px solid white;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Shrinking Arena</h1>
+<p>Use arrow keys to survive. Avoid enemies and the shrinking walls!</p>
+<p id="score">Time Survived: 0</p>
+<canvas id="gameCanvas" width="600" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let player = { x: 290, y: 290, size: 20, speed: 4 };
+let enemies = [];
+let arenaMargin = 0;
+let timeSurvived = 0;
+let gameOver = false;
+
+function spawnEnemy() {
+    enemies.push({
+        x: Math.random() * 560,
+        y: Math.random() * 560,
+        size: 20,
+        dx: (Math.random() - 0.5) * 4,
+        dy: (Math.random() - 0.5) * 4
+    });
+}
+
+for (let i = 0; i < 5; i++) spawnEnemy();
+
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function update() {
+    if (gameOver) return;
+
+    if (keys["ArrowUp"]) player.y -= player.speed;
+    if (keys["ArrowDown"]) player.y += player.speed;
+    if (keys["ArrowLeft"]) player.x -= player.speed;
+    if (keys["ArrowRight"]) player.x += player.speed;
+
+    enemies.forEach(enemy => {
+        enemy.x += enemy.dx;
+        enemy.y += enemy.dy;
+
+        if (enemy.x <= arenaMargin || enemy.x + enemy.size >= 600 - arenaMargin) enemy.dx *= -1;
+        if (enemy.y <= arenaMargin || enemy.y + enemy.size >= 600 - arenaMargin) enemy.dy *= -1;
+
+        if (
+            player.x < enemy.x + enemy.size &&
+            player.x + player.size > enemy.x &&
+            player.y < enemy.y + enemy.size &&
+            player.y + player.size > enemy.y
+        ) {
+            gameOver = true;
+        }
+    });
+
+    if (
+        player.x <= arenaMargin ||
+        player.y <= arenaMargin ||
+        player.x + player.size >= 600 - arenaMargin ||
+        player.y + player.size >= 600 - arenaMargin
+    ) {
+        gameOver = true;
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, 600, 600);
+
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(arenaMargin, arenaMargin, 600 - arenaMargin*2, 600 - arenaMargin*2);
+
+    ctx.fillStyle = "blue";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    ctx.fillStyle = "red";
+    enemies.forEach(enemy => {
+        ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+    });
+
+    if (gameOver) {
+        ctx.fillStyle = "white";
+        ctx.font = "40px Arial";
+        ctx.fillText("Game Over", 200, 300);
+    }
+}
+
+function gameLoop() {
+    update();
+    draw();
+    if (!gameOver) {
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+setInterval(() => {
+    if (!gameOver) {
+        arenaMargin += 5;
+        timeSurvived++;
+        document.getElementById("score").innerText = "Time Survived: " + timeSurvived;
+        if (timeSurvived % 5 === 0) spawnEnemy();
+    }
+}, 1000);
+
+gameLoop();
+</script>
+
+</body>
+</html>
